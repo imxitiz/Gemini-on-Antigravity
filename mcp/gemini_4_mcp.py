@@ -127,6 +127,12 @@ def query_gemini(
             pass
         return f"Error connecting to local Gemini Gateway ({GATEWAY_ENDPOINT}): HTTP {e.code} - {e.reason}\n{error_detail}"
     except urllib.error.URLError as e:
+        if retry_on_400:
+            # Service may still be in its ~4s startup window fetching dynamic models
+            time.sleep(4)
+            return query_gemini(
+                model_key, prompt, system_prompt, reasoning_effort, temperature, retry_on_400=False
+            )
         return (
             f"Error connecting to local Gemini Gateway at {GATEWAY_ENDPOINT}: {e}.\n"
             f"Ensure gemini-web2api.service is active: systemctl --user status gemini-web2api.service"
